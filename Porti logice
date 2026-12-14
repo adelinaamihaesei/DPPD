@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulator Porți Logice & LED</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body {
+    background: #0f172a;
+    color: #f8fafc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 16px;
+  }
+  .panel {
+    background: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 720px;
+    width: 100%;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+  h2 { margin: 0 0 6px; font-size: 20px; color: #38bdf8; text-align: center; }
+  .subtitle { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+  
+  /* Selector porți */
+  .gates-bar {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .gate-btn {
+    background: #334155;
+    color: #e2e8f0;
+    border: 2px solid transparent;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .gate-btn:hover { background: #475569; }
+  .gate-btn.active {
+    background: #0284c7;
+    color: #fff;
+    border-color: #38bdf8;
+  }
+
+  /* Scenariu practic */
+  .scenario-box {
+    background: #0f172a;
+    border-left: 4px solid #38bdf8;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    margin-bottom: 22px;
+    color: #cbd5e1;
+  }
+
+  /* Zona de circuit */
+  .circuit {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0f172a;
+    border-radius: 12px;
+    padding: 24px 20px;
+    margin-bottom: 20px;
+    border: 1px solid #334155;
+  }
+  .inputs { display: flex; flex-direction: column; gap: 28px; }
+  .switch-group { display: flex; align-items: center; gap: 12px; }
+  .switch-label { font-weight: bold; font-size: 15px; width: 65px; }
+  
+  .toggle {
+    width: 64px;
+    height: 34px;
+    background: #475569;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.25s;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  .toggle.on { background: #ef4444; box-shadow: 0 0 12px rgba(239,68,68,0.6); }
+
+  /* Chip Poartă */
+  .gate-chip {
+    background: #1e293b;
+    border: 3px solid #38bdf8;
+    border-radius: 12px;
+    padding: 20px 28px;
+    text-align: center;
+    min-width: 140px;
+    box-shadow: 0 0 15px rgba(56,189,248,0.2);
+  }
+  .gate-name { font-size: 22px; font-weight: 800; color: #38bdf8; }
+  .gate-eq { font-size: 13px; color: #94a3b8; margin-top: 4px; font-family: monospace; }
+
+  /* LED */
+  .output-area { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .led {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #334155;
+    border: 3px solid #475569;
+    transition: all 0.25s;
+  }
+  .led.on {
+    background: #22c55e;
+    border-color: #86efac;
+    box-shadow: 0 0 25px #22c55e, 0 0 50px rgba(34,197,94,0.6);
+  }
+  .led-status { font-weight: bold; font-size: 14px; color: #94a3b8; }
+  .led-status.on { color: #4ade80; }
+
+  /* Tabela de adevăr */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: center;
+  }
+  th, td { padding: 8px; border: 1px solid #334155; }
+  th { background: #0f172a; color: #38bdf8; }
+  tr.current-row { background: rgba(56, 189, 248, 0.22); font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <h2>Panou Interactiv: Porți Logice și LED-uri</h2>
+  <div class="subtitle">Apasă pe întrerupătoarele A și B (0 = Oprit, 1 = Pornit) și observă starea LED-ului</div>
+
+  <div class="gates-bar">
+    <button class="gate-btn active" onclick="selectGate('AND', this)">AND (ȘI)</button>
+    <button class="gate-btn" onclick="selectGate('OR', this)">OR (SAU)</button>
+    <button class="gate-btn" onclick="selectGate('XOR', this)">XOR (SAU Exclusiv)</button>
+    <button class="gate-btn" onclick="selectGate('NAND', this)">NAND (ȘI-NU)</button>
+    <button class="gate-btn" onclick="selectGate('NOT', this)">NOT (NU)</button>
+  </div>
+
+  <div class="scenario-box" id="scenarioText"></div>
+
+  <div class="circuit">
+    <div class="inputs">
+      <div class="switch-group">
+        <span class="switch-label">Intrare A</span>
+        <button class="toggle" id="btnA" onclick="toggleInput('A')">0</button>
+      </div>
+      <div class="switch-group" id="groupB">
+        <span class="switch-label">Intrare B</span>
+        <button class="toggle" id="btnB" onclick="toggleInput('B')">0</button>
+      </div>
+    </div>
+
+    <div class="gate-chip">
+      <div class="gate-name" id="gateTitle">AND</div>
+      <div class="gate-eq" id="gateEq">Y = A · B</div>
+    </div>
+
+    <div class="output-area">
+      <div class="led" id="ledBulb"></div>
+      <div class="led-status" id="ledText">LED STINS (0)</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr id="tableHeader"></tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<script>
+  let currentGate = 'AND';
+  let A = 0;
+  let B = 0;
+
+  const gatesInfo = {
+    AND: {
+      eq: 'Y = A · B',
+      scenario: '<strong>Aplicație practică (Presă industrială):</strong> LED-ul verde (pornirea utilajului) se aprinde DOAR dacă operatorul apasă simultan ambele butoane de siguranță (A = 1 ȘI B = 1).',
+      eval: (a, b) => a & b
+    },
+    OR: {
+      eq: 'Y = A + B',
+      scenario: '<strong>Aplicație practică (Alarmă incendiu):</strong> LED-ul se aprinde dacă se activează senzorul de fum (A = 1) SAU butonul manual de panică (B = 1), ori ambele.',
+      eval: (a, b) => a | b
+    },
+    XOR: {
+      eq: 'Y = A ⊕ B',
+      scenario: '<strong>Aplicație practică (Întrerupător cap-scară):</strong> Poți aprinde sau stinge becul de pe hol atât de la parter (A), cât și de la etaj (B). LED-ul e aprins doar când stările sunt diferite.',
+      eval: (a, b) => a ^ b
+    },
+    NAND: {
+      eq: 'Y = ¬(A · B)',
+      scenario: '<strong>Aplicație practică (Sistem de avarie):</strong> LED-ul rămâne aprins în funcționare normală și se stinge doar când ambele condiții de oprire (A = 1 și B = 1) sunt îndeplinite.',
+      eval: (a, b) => (a & b) ? 0 : 1
+    },
+    NOT: {
+      eq: 'Y = ¬A',
+      scenario: '<strong>Aplicație practică (Lampă de veghe cu senzor de lumină):</strong> Când este lumină afară (A = 1), LED-ul este stins (0). Când se întunecă (A = 0), LED-ul se aprinde automat (1).',
+      eval: (a, b) => a ? 0 : 1
+    }
+  };
+
+  function selectGate(gate, btn) {
+    currentGate = gate;
+    document.querySelectorAll('.gate-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('groupB').style.display = (gate === 'NOT') ? 'none' : 'flex';
+    updateCircuit();
+  }
+
+  function toggleInput(which) {
+    if (which === 'A') A = A ? 0 : 1;
+    if (which === 'B') B = B ? 0 : 1;
+    updateCircuit();
+  }
+
+  function updateCircuit() {
+    const info = gatesInfo[currentGate];
+    document.getElementById('gateTitle').textContent = currentGate;
+    document.getElementById('gateEq').textContent = info.eq;
+    document.getElementById('scenarioText').innerHTML = info.scenario;
+
+    const btnA = document.getElementById('btnA');
+    btnA.textContent = A;
+    btnA.classList.toggle('on', A === 1);
+
+    const btnB = document.getElementById('btnB');
+    btnB.textContent = B;
+    btnB.classList.toggle('on', B === 1);
+
+    const out = info.eval(A, B);
+    const led = document.getElementById('ledBulb');
+    const ledText = document.getElementById('ledText');
+
+    led.classList.toggle('on', out === 1);
+    ledText.textContent = out === 1 ? 'LED APRINS (1)' : 'LED STINS (0)';
+    ledText.classList.toggle('on', out === 1);
+
+    renderTable();
+  }
+
+  function renderTable() {
+    const info = gatesInfo[currentGate];
+    const header = document.getElementById('tableHeader');
+    const body = document.getElementById('tableBody');
+    body.innerHTML = '';
+
+    if (currentGate === 'NOT') {
+      header.innerHTML = '<th>Intrare A</th><th>Ieșire Y (LED)</th>';
+      [0, 1].forEach(a => {
+        const y = info.eval(a, 0);
+        const tr = document.createElement('tr');
+        if (a === A) tr.className = 'current-row';
+        tr.innerHTML = `<td>${a}</td><td>${y}</td>`;
+        body.appendChild(tr);
+      });
+    } else {
+      header.innerHTML = '<th>Intrare A</th><th>Intrare B</th><th>Ieșire Y (LED)</th>';
+      [[0,0], [0,1], [1,0], [1,1]].forEach(([a, b]) => {
+        const y = info.eval(a, b);
+        const tr = document.createElement('tr');
+        if (a === A && b === B) tr.className = 'current-row';
+        tr.innerHTML = `<td>${a}</td><td>${b}</td><td>${y}</td>`;
+        body.appendChild(tr);
+      });
+    }
+  }
+
+  updateCircuit();
+</script>
+</body>
+</html>
